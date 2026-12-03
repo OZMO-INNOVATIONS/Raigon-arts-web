@@ -24,6 +24,7 @@ import 'package:raigon_art/features/dashboard/presentation/screens/dashboard_scr
 import 'package:raigon_art/features/messaging/presentation/screens/messaging_automation_screen.dart';
 import 'package:raigon_art/features/orders/presentation/screens/orders_screen.dart';
 import 'package:raigon_art/features/reports/presentation/screens/reports_screen.dart';
+import 'package:raigon_art/features/wholesale_stock/presentation/screens/wholesale_stock_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -105,6 +106,7 @@ class _AppShellState extends State<AppShell> {
     // NavDestination.frameSizes => const FrameSizesScreen(),
     NavDestination.messagingAutomation => const MessagingAutomationScreen(),
     NavDestination.reports => const ReportsScreen(),
+    NavDestination.wholesaleStock => const WholesaleStockScreen(),
     NavDestination.trash => const TrashScreen(),
     // NavDestination.profile => const ProfileScreen(),
   };

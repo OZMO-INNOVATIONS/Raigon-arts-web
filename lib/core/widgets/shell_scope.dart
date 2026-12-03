@@ -9,6 +9,7 @@ enum NavDestination {
   // frameSizes,
   messagingAutomation,
   reports,
+  wholesaleStock,
   trash,
   // profile,
 }
@@ -22,6 +23,7 @@ extension NavDestinationX on NavDestination {
     // NavDestination.frameSizes => 'Material',
     NavDestination.messagingAutomation => 'Messaging Automation',
     NavDestination.reports => 'Reports',
+    NavDestination.wholesaleStock => 'Wholesale Stock',
     NavDestination.trash => 'Trash & Bin',
     // NavDestination.profile => 'Profile',
   };
@@ -34,6 +36,7 @@ extension NavDestinationX on NavDestination {
     // NavDestination.frameSizes => RemixIcons.ruler_line,
     NavDestination.messagingAutomation => RemixIcons.message_3_line,
     NavDestination.reports => RemixIcons.bar_chart_line,
+    NavDestination.wholesaleStock => RemixIcons.store_2_line,
     NavDestination.trash => RemixIcons.delete_bin_line,
     // NavDestination.profile => RemixIcons.store_2_line,
   };
@@ -45,6 +48,7 @@ extension NavDestinationX on NavDestination {
     NavDestination.reminders ||
     // NavDestination.frameSizes ||
     NavDestination.messagingAutomation ||
+    NavDestination.wholesaleStock ||
     NavDestination.trash ||
     // NavDestination.profile => true,
     _ => false,

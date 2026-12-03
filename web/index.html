@@ -807,6 +807,49 @@
     );
 
   </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    window.raigonExtractPdfText = async function (base64Data) {
+      if (!window.pdfjsLib) {
+        throw new Error('PDF.js library failed to load.');
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      const binary = atob(base64Data);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+      const pageTexts = [];
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const content = await page.getTextContent();
+        const rows = [];
+        for (const item of content.items) {
+          if (!item.str || !item.str.trim()) continue;
+          const y = Math.round(item.transform[5] / 3) * 3;
+          const x = item.transform[4];
+          let row = rows.find((r) => Math.abs(r.y - y) <= 3);
+          if (!row) {
+            row = { y, items: [] };
+            rows.push(row);
+          }
+          row.items.push({ x, str: item.str });
+        }
+        rows.sort((a, b) => b.y - a.y);
+        const lines = rows.map((r) => {
+          r.items.sort((a, b) => a.x - b.x);
+          return r.items.map((i) => i.str).join(' ');
+        });
+        pageTexts.push(lines.join('\n'));
+      }
+      return pageTexts.join('\n');
+    };
+  </script>
 </head>
 
 <body>

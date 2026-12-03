@@ -13,6 +13,7 @@ import 'package:raigon_art/features/wholesale_stock/presentation/widgets/wholesa
 import 'package:raigon_art/features/wholesale_stock/providers/wholesale_stock_provider.dart';
 import 'package:raigon_art/features/wholesale_stock/services/pdf_text_extractor.dart';
 import 'package:raigon_art/features/wholesale_stock/services/wholesale_parsers.dart';
+import 'package:raigon_art/features/wholesale_stock/services/xlsx_to_csv_converter.dart';
 
 class WholesaleStockScreen extends StatefulWidget {
   const WholesaleStockScreen({super.key});
@@ -378,7 +379,7 @@ class _WholesaleStockScreenState extends State<WholesaleStockScreen> {
             ),
             const SizedBox(width: 10),
             AppPrimaryButton(
-              label: 'Upload Sales Report (CSV)',
+              label: 'Upload Sales Report (CSV / XLSX)',
               icon: RemixIcons.file_excel_2_line,
               onPressed: () {
                 if (!_busy) {
@@ -874,7 +875,7 @@ class _WholesaleStockScreenState extends State<WholesaleStockScreen> {
   ) async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['csv'],
+      allowedExtensions: ['csv', 'xlsx', 'xls'],
     );
     if (picked.isEmpty) return;
 
@@ -884,7 +885,10 @@ class _WholesaleStockScreenState extends State<WholesaleStockScreen> {
 
     setState(() => _busy = true);
     try {
-      final csvText = utf8.decode(bytes, allowMalformed: true);
+      final lowerName = file.name.toLowerCase();
+      final csvText = (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls'))
+          ? await convertXlsxBytesToCsv(bytes)
+          : utf8.decode(bytes, allowMalformed: true);
       final parsed = SalesCsvParser.parseCsv(
         csvText,
         fallbackSiteCode: selectedBranch?.siteCodes.firstOrNull,

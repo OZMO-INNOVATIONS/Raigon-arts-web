@@ -132,6 +132,10 @@ class WholesaleStockService {
     await _tryRemote((c) => c.from('wholesale_adjustments').upsert(adjustment.toJson()));
   }
 
+  Future<void> deleteAdjustment(String adjustmentId) async {
+    await _tryRemote((c) => c.from('wholesale_adjustments').delete().eq('id', adjustmentId));
+  }
+
   Future<void> _tryRemote(Future<dynamic> Function(SupabaseClient client) op) async {
     final client = _supabase;
     if (client == null) return;

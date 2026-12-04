@@ -55,6 +55,9 @@ class WholesaleStockProvider extends ChangeNotifier {
   List<WholesaleAdjustment> adjustmentsForBranch(String branchId) =>
       _adjustments.where((a) => a.branchId == branchId).toList();
 
+  List<WholesaleAdjustment> adjustmentsForShop(String shopId) =>
+      _adjustments.where((a) => a.shopId == shopId).toList();
+
   WholesaleBranch? findBranchBySiteCode(String shopId, String siteCode) {
     final code = siteCode.trim().toLowerCase();
     for (final b in branchesForShop(shopId)) {
@@ -108,6 +111,18 @@ class WholesaleStockProvider extends ChangeNotifier {
     return shop;
   }
 
+  Future<void> updateShop(String shopId, String newName) async {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) return;
+    final idx = _shops.indexWhere((s) => s.id == shopId);
+    if (idx == -1) return;
+    final updated = _shops[idx].copyWith(name: trimmed);
+    _shops = [..._shops]..[idx] = updated;
+    await _persistLocal();
+    notifyListeners();
+    await _service.upsertShop(updated);
+  }
+
   Future<void> deleteShop(String shopId) async {
     _shops = _shops.where((s) => s.id != shopId).toList();
     _branches = _branches.where((b) => b.shopId != shopId).toList();
@@ -141,6 +156,15 @@ class WholesaleStockProvider extends ChangeNotifier {
     notifyListeners();
     await _service.upsertBranch(branch);
     return branch;
+  }
+
+  Future<void> updateBranch(WholesaleBranch updated) async {
+    final idx = _branches.indexWhere((b) => b.id == updated.id);
+    if (idx == -1) return;
+    _branches = [..._branches]..[idx] = updated;
+    await _persistLocal();
+    notifyListeners();
+    await _service.upsertBranch(updated);
   }
 
   Future<void> linkSiteCodeToBranch(String branchId, String siteCode) async {
@@ -204,6 +228,13 @@ class WholesaleStockProvider extends ChangeNotifier {
     await _persistLocal();
     notifyListeners();
     await _service.insertAdjustment(adjustment);
+  }
+
+  Future<void> deleteAdjustment(String adjustmentId) async {
+    _adjustments = _adjustments.where((a) => a.id != adjustmentId).toList();
+    await _persistLocal();
+    notifyListeners();
+    await _service.deleteAdjustment(adjustmentId);
   }
 
   List<BranchStockSummaryRow> computeBranchSummary(String branchId) {

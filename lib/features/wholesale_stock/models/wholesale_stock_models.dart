@@ -17,6 +17,12 @@ class WholesaleShop {
   final String name;
   final DateTime createdAt;
 
+  WholesaleShop copyWith({String? name}) => WholesaleShop(
+        id: id,
+        name: name ?? this.name,
+        createdAt: createdAt,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,

@@ -41,7 +41,8 @@ enum FrameFinish {
   matteBlack('Matte Black', Color(0xFF1C1C1E)),
   solidTeak('Solid Teak', Color(0xFF7A4A28)),
   silver('Silver', Color(0xFFC0C5CE)),
-  white('White', Color(0xFFFFFFFF));
+  white('White', Color(0xFFFFFFFF)),
+  acrylic('Acrylic', Color(0xFFE3E7EC));
 
   const FrameFinish(this.label, this.swatchColor);
   final String label;
@@ -80,6 +81,8 @@ class FrameItem {
     this.oldMrp,
     required this.status,
     required this.createdAt,
+    this.imageUrl,
+    this.svgMarkup,
     this.imageBytes,
     this.isSampleImage = false,
   });
@@ -95,8 +98,73 @@ class FrameItem {
   final int? oldMrp;
   final FrameStatus status;
   final DateTime createdAt;
+  final String? imageUrl;
+  final String? svgMarkup;
   final Uint8List? imageBytes;
   final bool isSampleImage;
+
+  factory FrameItem.fromSupabaseMap(Map<String, dynamic> map) {
+    final categoryRaw = (map['category'] ?? '').toString();
+    final themeRaw = (map['theme'] ?? '').toString();
+    final statusRaw = (map['status'] ?? '').toString();
+    final rawHighlights = (map['highlights'] as List?) ?? const [];
+    final rawFinishes = (map['finishes'] as List?) ?? const [];
+
+    return FrameItem(
+      id: (map['id'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      materialSpecs: (map['material_specs'] ?? '').toString(),
+      category: FrameCategory.values.firstWhere(
+        (c) => c.label == categoryRaw || c.name == categoryRaw,
+        orElse: () => FrameCategory.photoFrames,
+      ),
+      theme: FrameTheme.values.firstWhere(
+        (t) => t.label == themeRaw || t.name == themeRaw,
+        orElse: () => FrameTheme.hindu,
+      ),
+      highlights: rawHighlights
+          .map((e) => FrameHighlight.values.where(
+                (h) => h.label == e.toString() || h.name == e.toString(),
+              ))
+          .expand((e) => e)
+          .toList(),
+      finishes: rawFinishes
+          .map((e) => FrameFinish.values.where(
+                (f) => f.label == e.toString() || f.name == e.toString(),
+              ))
+          .expand((e) => e)
+          .toList(),
+      sellingPrice: (map['selling_price'] as num?)?.toInt() ?? 0,
+      oldMrp: (map['old_mrp'] as num?)?.toInt(),
+      status: FrameStatus.values.firstWhere(
+        (s) => s.label == statusRaw || s.name == statusRaw,
+        orElse: () => FrameStatus.published,
+      ),
+      createdAt: DateTime.tryParse((map['created_at'] ?? '').toString()) ??
+          DateTime.now(),
+      imageUrl: map['image_url'] as String?,
+      svgMarkup: map['svg_markup'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toSupabaseMap() {
+    return {
+      'id': id,
+      'name': name,
+      'material_specs': materialSpecs,
+      'category': category.label,
+      'theme': theme.label,
+      'highlights': highlights.map((h) => h.label).toList(),
+      'finishes': finishes.map((f) => f.label).toList(),
+      'selling_price': sellingPrice,
+      'old_mrp': oldMrp,
+      'status': status.label,
+      'image_url': imageUrl,
+      'svg_markup': svgMarkup,
+      'created_at': createdAt.toUtc().toIso8601String(),
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+  }
 
   FrameItem copyWith({
     String? id,
@@ -111,6 +179,8 @@ class FrameItem {
     bool clearOldMrp = false,
     FrameStatus? status,
     DateTime? createdAt,
+    String? imageUrl,
+    String? svgMarkup,
     Uint8List? imageBytes,
     bool clearImage = false,
     bool? isSampleImage,
@@ -127,6 +197,8 @@ class FrameItem {
       oldMrp: clearOldMrp ? null : (oldMrp ?? this.oldMrp),
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      imageUrl: clearImage ? null : (imageUrl ?? this.imageUrl),
+      svgMarkup: clearImage ? null : (svgMarkup ?? this.svgMarkup),
       imageBytes: clearImage ? null : (imageBytes ?? this.imageBytes),
       isSampleImage: clearImage ? false : (isSampleImage ?? this.isSampleImage),
     );

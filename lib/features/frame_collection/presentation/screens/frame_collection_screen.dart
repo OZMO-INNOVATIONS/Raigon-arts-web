@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:remixicon/remixicon.dart';
@@ -27,6 +28,18 @@ class _FrameCollectionScreenState extends State<FrameCollectionScreen> {
   FrameSortOrder _sortOrder = FrameSortOrder.newestFirst;
   int _page = 1;
   static const int _pageSize = 10;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final provider = context.read<FrameCollectionProvider>();
+      if (!provider.initialized && !provider.isLoading) {
+        provider.init();
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -824,7 +837,20 @@ class _FrameThumb extends StatelessWidget {
               borderRadius: BorderRadius.circular(3),
               child: Image.memory(item.imageBytes!, fit: BoxFit.cover),
             )
-          : Container(
+          : (item.imageUrl != null && item.imageUrl!.startsWith('http'))
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: Image.network(item.imageUrl!, fit: BoxFit.cover),
+                )
+              : (item.svgMarkup != null && item.svgMarkup!.isNotEmpty)
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: SvgPicture.string(
+                    item.svgMarkup!,
+                    fit: BoxFit.contain,
+                  ),
+                )
+              : Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 color: Colors.white,

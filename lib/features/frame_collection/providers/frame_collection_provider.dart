@@ -1,100 +1,73 @@
 import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:raigon_art/features/frame_collection/models/frame_item.dart';
 
 class FrameCollectionProvider extends ChangeNotifier {
-  final List<FrameItem> _frames = _seedFrames();
-  int _nextIdNumber = 907;
+  final List<FrameItem> _frames = [];
+  int _nextIdNumber = 901;
+  bool _initialized = false;
+  bool _isLoading = false;
+  String? _error;
 
   List<FrameItem> get frames => List.unmodifiable(_frames);
+  bool get initialized => _initialized;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
-  FrameItem? byId(String id) {
-    final idx = _frames.indexWhere((f) => f.id == id);
-    return idx == -1 ? null : _frames[idx];
+  SupabaseClient? get _supabase {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
   }
 
-  static List<FrameItem> _seedFrames() {
-    // Relative to "now" so frames created later always sort above the seeds
-    // in "Newest First" (a hard-coded date breaks if the clock differs).
-    final now = DateTime.now();
-    return [
-      FrameItem(
-        id: 'RA-901',
-        name: 'Resurrection Gold Frame',
-        materialSpecs: 'Antique Gold Leaf • UV Glass',
-        category: FrameCategory.photoFrames,
-        theme: FrameTheme.christian,
-        highlights: [FrameHighlight.isNew, FrameHighlight.popular],
-        finishes: [FrameFinish.gold],
-        sellingPrice: 3499,
-        status: FrameStatus.published,
-        createdAt: now.subtract(const Duration(minutes: 1)),
-      ),
-      FrameItem(
-        id: 'RA-902',
-        name: 'Devi Mantra Gold Frame',
-        materialSpecs: 'Temple Gold Finish • Sacred Print',
-        category: FrameCategory.photoFrames,
-        theme: FrameTheme.hindu,
-        highlights: [FrameHighlight.bestSale],
-        finishes: [FrameFinish.gold],
-        sellingPrice: 1499,
-        oldMrp: 1999,
-        status: FrameStatus.published,
-        createdAt: now.subtract(const Duration(minutes: 2)),
-      ),
-      FrameItem(
-        id: 'RA-903',
-        name: '3D Lykan Supercar Box',
-        materialSpecs: 'Deep Matte Shadow Box • Diecast 3D',
-        category: FrameCategory.shadowBoxes,
-        theme: FrameTheme.artwork,
-        highlights: [FrameHighlight.highDemand],
-        finishes: [FrameFinish.matteBlack],
-        sellingPrice: 2890,
-        status: FrameStatus.published,
-        createdAt: now.subtract(const Duration(minutes: 3)),
-      ),
-      FrameItem(
-        id: 'RA-904',
-        name: 'Bismillah Calligraphic Frame',
-        materialSpecs: 'Matte Onyx Border • Gold Foil',
-        category: FrameCategory.photoFrames,
-        theme: FrameTheme.muslim,
-        highlights: [FrameHighlight.bestSale, FrameHighlight.highDemand],
-        finishes: [FrameFinish.matteBlack, FrameFinish.gold],
-        sellingPrice: 1890,
-        oldMrp: 2390,
-        status: FrameStatus.published,
-        createdAt: now.subtract(const Duration(minutes: 4)),
-      ),
-      FrameItem(
-        id: 'RA-905',
-        name: 'Backlit Lotus Wall Mural',
-        materialSpecs: 'Warm LED Backlit • Teak Profile',
-        category: FrameCategory.wallArtMurals,
-        theme: FrameTheme.natureKerala,
-        highlights: [FrameHighlight.popular],
-        finishes: [FrameFinish.solidTeak],
-        sellingPrice: 8900,
-        oldMrp: 10500,
-        status: FrameStatus.published,
-        createdAt: now.subtract(const Duration(minutes: 5)),
-      ),
-      FrameItem(
-        id: 'RA-906',
-        name: 'Solid Teak Family Collage',
-        materialSpecs: 'Seasoned Kerala Teak • 5-Grid',
-        category: FrameCategory.frameMaterials,
-        theme: FrameTheme.familyCollage,
-        highlights: [FrameHighlight.isNew],
-        finishes: [FrameFinish.solidTeak],
-        sellingPrice: 2450,
-        status: FrameStatus.draft,
-        createdAt: now.subtract(const Duration(minutes: 6)),
-      ),
-    ];
+  Future<void> init() async {
+    if (_isLoading) return;
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final client = _supabase;
+      if (client != null) {
+        final rows = await client
+            .from('frame_collection')
+            .select()
+            .order('created_at', ascending: false);
+
+        _frames
+          ..clear()
+          ..addAll(
+            (rows as List)
+                .map((r) => FrameItem.fromSupabaseMap(
+                      Map<String, dynamic>.from(r as Map),
+                    )),
+          );
+        _syncNextIdNumber();
+      }
+      _initialized = true;
+    } catch (e) {
+      debugPrint('[FrameCollectionProvider] Supabase fetch notice: $e');
+      _error = e.toString();
+      _initialized = true;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void _syncNextIdNumber() {
+    var maxNum = 900;
+    for (final f in _frames) {
+      final match = RegExp(r'(\d+)$').firstMatch(f.id);
+      if (match != null) {
+        final n = int.tryParse(match.group(1)!) ?? 0;
+        if (n > maxNum) maxNum = n;
+      }
+    }
+    _nextIdNumber = maxNum + 1;
   }
 
   FrameItem addFrame({
@@ -110,11 +83,10 @@ class FrameCollectionProvider extends ChangeNotifier {
     Uint8List? imageBytes,
     bool isSampleImage = false,
   }) {
-    final specs = materialSpecs.trim();
     final item = FrameItem(
       id: 'RA-${_nextIdNumber++}',
       name: name.trim(),
-      materialSpecs: specs.isEmpty ? 'Custom Finish • UV Glass' : specs,
+      materialSpecs: materialSpecs.trim(),
       category: category,
       theme: theme,
       highlights: List.of(highlights),
@@ -128,6 +100,8 @@ class FrameCollectionProvider extends ChangeNotifier {
     );
     _frames.insert(0, item);
     notifyListeners();
+
+    _upsertRemote(item);
     return item;
   }
 
@@ -136,24 +110,89 @@ class FrameCollectionProvider extends ChangeNotifier {
     if (idx == -1) return;
     _frames[idx] = updated;
     notifyListeners();
+
+    _upsertRemote(updated);
   }
 
   void toggleStatus(String id) {
     final idx = _frames.indexWhere((f) => f.id == id);
     if (idx == -1) return;
     final current = _frames[idx];
-    _frames[idx] = current.copyWith(
+    final updated = current.copyWith(
       status: current.status == FrameStatus.published
           ? FrameStatus.draft
           : FrameStatus.published,
     );
+    _frames[idx] = updated;
     notifyListeners();
+
+    _upsertRemote(updated);
   }
 
   void deleteFrame(String id) {
-    final before = _frames.length;
     _frames.removeWhere((f) => f.id == id);
-    if (_frames.length != before) notifyListeners();
+    notifyListeners();
+
+    _deleteRemote(id);
+  }
+
+  Future<void> _upsertRemote(FrameItem item) async {
+    final client = _supabase;
+    if (client == null) return;
+    try {
+      var toSave = item;
+      if (item.imageBytes != null) {
+        final uploadedUrl = await _uploadFrameImage(
+          client,
+          item.id,
+          item.imageBytes!,
+        );
+        if (uploadedUrl != null) {
+          toSave = item.copyWith(imageUrl: uploadedUrl);
+          final idx = _frames.indexWhere((f) => f.id == item.id);
+          if (idx != -1) {
+            _frames[idx] = toSave;
+            notifyListeners();
+          }
+        }
+      }
+      await client.from('frame_collection').upsert(toSave.toSupabaseMap());
+    } catch (e) {
+      debugPrint('[FrameCollectionProvider] Supabase upsert notice: $e');
+    }
+  }
+
+  Future<String?> _uploadFrameImage(
+    SupabaseClient client,
+    String frameId,
+    Uint8List bytes,
+  ) async {
+    try {
+      final path =
+          'frames/${frameId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await client.storage.from('frame-collection').uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: true,
+            ),
+          );
+      return client.storage.from('frame-collection').getPublicUrl(path);
+    } catch (e) {
+      debugPrint('[FrameCollectionProvider] Storage upload notice: $e');
+      return null;
+    }
+  }
+
+  Future<void> _deleteRemote(String id) async {
+    final client = _supabase;
+    if (client == null) return;
+    try {
+      await client.from('frame_collection').delete().eq('id', id);
+    } catch (e) {
+      debugPrint('[FrameCollectionProvider] Supabase delete notice: $e');
+    }
   }
 
   String buildCsv(List<FrameItem> items) {

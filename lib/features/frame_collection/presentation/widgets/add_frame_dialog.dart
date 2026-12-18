@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:remixicon/remixicon.dart';
@@ -51,7 +52,10 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
   late List<FrameFinish> _finishes;
 
   Uint8List? _imageBytes;
+  String? _imageUrl;
+  String? _svgMarkup;
   bool _isSampleImage = false;
+  bool _imageRemoved = false;
   bool _dragging = false;
   String? _nameError;
   String? _priceError;
@@ -79,7 +83,10 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
         : [FrameHighlight.isNew];
     _finishes = item != null ? List.of(item.finishes) : [FrameFinish.gold];
     _imageBytes = item?.imageBytes;
+    _imageUrl = item?.imageUrl;
+    _svgMarkup = item?.svgMarkup;
     _isSampleImage = item?.isSampleImage ?? false;
+    _imageRemoved = false;
   }
 
   @override
@@ -99,20 +106,27 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
     setState(() {
       _imageBytes = bytes;
       _isSampleImage = false;
+      _imageRemoved = false;
     });
   }
 
   void _useSample() {
     setState(() {
       _imageBytes = null;
+      _imageUrl = null;
+      _svgMarkup = null;
       _isSampleImage = true;
+      _imageRemoved = false;
     });
   }
 
   void _removeImage() {
     setState(() {
       _imageBytes = null;
+      _imageUrl = null;
+      _svgMarkup = null;
       _isSampleImage = false;
+      _imageRemoved = true;
     });
   }
 
@@ -128,7 +142,10 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
       _highlights = [];
       _finishes = [FrameFinish.gold];
       _imageBytes = null;
+      _imageUrl = null;
+      _svgMarkup = null;
       _isSampleImage = false;
+      _imageRemoved = true;
       _nameError = null;
       _priceError = null;
     });
@@ -183,8 +200,10 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
         oldMrp: mrp,
         clearOldMrp: mrp == null,
         status: _status,
+        imageUrl: _imageRemoved ? null : _imageUrl,
+        svgMarkup: _imageRemoved ? null : _svgMarkup,
         imageBytes: _imageBytes,
-        clearImage: _imageBytes == null && !_isSampleImage,
+        clearImage: _imageRemoved,
         isSampleImage: _isSampleImage,
       );
       provider.updateFrame(saved);
@@ -390,7 +409,10 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
   }
 
   Widget _buildPhotoUploadColumn(AppPalette p) {
-    final hasImage = _imageBytes != null || _isSampleImage;
+    final hasRemoteUrl = _imageUrl != null && _imageUrl!.startsWith('http');
+    final hasSvg = _svgMarkup != null && _svgMarkup!.isNotEmpty;
+    final hasImage =
+        _imageBytes != null || hasRemoteUrl || hasSvg || _isSampleImage;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,6 +446,7 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
             setState(() {
               _imageBytes = bytes;
               _isSampleImage = false;
+              _imageRemoved = false;
             });
           },
           child: InkWell(
@@ -454,6 +477,16 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
                 clipBehavior: Clip.antiAlias,
                 child: _imageBytes != null
                     ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                    : hasRemoteUrl
+                    ? Image.network(_imageUrl!, fit: BoxFit.cover)
+                    : hasSvg
+                    ? Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: SvgPicture.string(
+                          _svgMarkup!,
+                          fit: BoxFit.contain,
+                        ),
+                      )
                     : _isSampleImage
                     ? const _SampleArtworkGraphic()
                     : Padding(
@@ -1073,6 +1106,8 @@ class _AddFrameDialogState extends State<_AddFrameDialog> {
             highlights: _highlights,
             finishes: _finishes,
             imageBytes: _imageBytes,
+            imageUrl: _imageUrl,
+            svgMarkup: _svgMarkup,
             isSampleImage: _isSampleImage,
           ),
         ],
@@ -1089,6 +1124,8 @@ class _CollectionCardPreview extends StatelessWidget {
     required this.highlights,
     required this.finishes,
     this.imageBytes,
+    this.imageUrl,
+    this.svgMarkup,
     this.isSampleImage = false,
   });
 
@@ -1098,6 +1135,8 @@ class _CollectionCardPreview extends StatelessWidget {
   final List<FrameHighlight> highlights;
   final List<FrameFinish> finishes;
   final Uint8List? imageBytes;
+  final String? imageUrl;
+  final String? svgMarkup;
   final bool isSampleImage;
 
   @override
@@ -1159,6 +1198,18 @@ class _CollectionCardPreview extends StatelessWidget {
                                 fit: BoxFit.cover,
                                 width: double.infinity,
                                 height: double.infinity,
+                              )
+                            : (imageUrl != null && imageUrl!.startsWith('http'))
+                            ? Image.network(
+                                imageUrl!,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: double.infinity,
+                              )
+                            : (svgMarkup != null && svgMarkup!.isNotEmpty)
+                            ? SvgPicture.string(
+                                svgMarkup!,
+                                fit: BoxFit.contain,
                               )
                             : isSampleImage
                             ? const _SampleArtworkGraphic()

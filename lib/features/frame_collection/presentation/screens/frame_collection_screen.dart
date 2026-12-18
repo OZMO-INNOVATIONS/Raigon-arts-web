@@ -112,40 +112,46 @@ class _FrameCollectionScreenState extends State<FrameCollectionScreen> {
     final startIdx = (currentPage - 1) * _pageSize;
     final pageItems = filtered.skip(startIdx).take(_pageSize).toList();
 
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.fromLTRB(28, 22, 28, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(p, provider, filtered),
           const SizedBox(height: 20),
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: p.border),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildToolbar(p),
-                _buildTable(p, provider, pageItems),
-                AppPaginationFooter(
-                  totalItems: filtered.length,
-                  page: currentPage,
-                  pageSize: _pageSize,
-                  itemLabel: 'frames',
-                  onPageChanged: (next) => setState(() => _page = next),
-                ),
-              ],
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: p.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildToolbar(p),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: _buildTable(p, provider, pageItems),
+                    ),
+                  ),
+                  AppPaginationFooter(
+                    totalItems: filtered.length,
+                    page: currentPage,
+                    pageSize: _pageSize,
+                    itemLabel: 'frames',
+                    onPageChanged: (next) => setState(() => _page = next),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

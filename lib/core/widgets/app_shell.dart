@@ -2,7 +2,7 @@ import 'package:raigon_art/features/trash/presentation/screens/trash_screen.dart
 import 'package:raigon_art/features/reminders/models/reminder_model.dart';
 import 'package:raigon_art/features/reminders/presentation/screens/reminders_screen.dart';
 import 'package:raigon_art/features/reminders/providers/reminder_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:raigon_art/features/authentication/services/auth_service.dart';
 import 'package:raigon_art/features/authentication/providers/auth_provider.dart';
@@ -21,6 +21,7 @@ import 'package:raigon_art/features/customers/presentation/widgets/add_customer_
 import 'package:raigon_art/features/customers/presentation/widgets/customer_view_dialog.dart';
 import 'package:raigon_art/features/customers/presentation/screens/customers_screen.dart';
 import 'package:raigon_art/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:raigon_art/features/frame_collection/presentation/screens/frame_collection_screen.dart';
 import 'package:raigon_art/features/messaging/presentation/screens/messaging_automation_screen.dart';
 import 'package:raigon_art/features/orders/presentation/screens/orders_screen.dart';
 import 'package:raigon_art/features/reports/presentation/screens/reports_screen.dart';
@@ -104,6 +105,7 @@ class _AppShellState extends State<AppShell> {
     NavDestination.reminders => const RemindersScreen(),
     // NavDestination.frameSizes => const FrameSizesScreen(),
     NavDestination.messagingAutomation => const MessagingAutomationScreen(),
+    NavDestination.framesCollection => const FrameCollectionScreen(),
     NavDestination.reports => const ReportsScreen(),
     NavDestination.trash => const TrashScreen(),
     // NavDestination.profile => const ProfileScreen(),

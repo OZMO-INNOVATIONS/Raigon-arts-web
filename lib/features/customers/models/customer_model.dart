@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart' show Color;
+import 'package:material_ui/material_ui.dart' show Color;
 import 'package:raigon_art/core/models/status.dart';
 import 'package:raigon_art/core/utils/helper.dart';
 import 'package:raigon_art/core/utils/image_url_helper.dart';

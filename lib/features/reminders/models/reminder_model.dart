@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart' show Color, DateUtils;
+import 'package:material_ui/material_ui.dart' show Color, DateUtils;
 import 'package:raigon_art/features/customers/models/customer_model.dart';
 
 enum ReminderPriority {

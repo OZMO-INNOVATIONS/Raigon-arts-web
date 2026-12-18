@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:provider/provider.dart';
 import 'package:raigon_art/core/provider/pagination_provider.dart';
